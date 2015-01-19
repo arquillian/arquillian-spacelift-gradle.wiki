@@ -7,6 +7,7 @@
 * Reporting
 * Support for tools other than CommandTool
 * Improved installations
+* Improved lifecycle
 
 ## Improved inheritance
 
@@ -97,7 +98,7 @@ More to be provided by @kpiwko
 
 ### Properties block
 
-Used for declaration of properties that can be overriden by user or a profile. Installations and tests can then depend on these properties. When the property is overriden externaly, it is marked as exclusive (more in [conflict resolution](#Conflict Resolution))
+Used for declaration of properties that can be overriden by user or a profile. Installations and tests can then depend on these properties. When the property is overridden externally, it is marked as exclusive (more in [conflict resolution](#Conflict Resolution))
 
 ```
 properties {
@@ -169,7 +170,7 @@ Possible named parameters:
     **default**: `Object.class`  
     Type of the output. It will be forced when the output value is being set. In init phase all properties and installations are scanned for output properties and types are matched. If types does not match for all declared properties (applies to disabled installations and tests as well), init phase fails. This ensures consistent behavior which will not depend on which installations are enabled.
     
-* `defaultValue:` (can be ommited with the default value being the last parameter)  
+* `defaultValue:` (can be omitted with the default value being the last parameter)  
     Default value can be specified right in the output block and will be used as the output value unless it is set in the `#install`
 
 ```
@@ -188,7 +189,7 @@ output {
 
 #### Bindings
 
-When your installation or test inherits a type, it can have dependencies and and outputs as well. To prevent inconsitency, Spacelift Gradle keeps your properties separate from the installation's. To satisfy the installation's dependencies and to get your hands on its outputs, you need to provide bindings.
+When your installation or test inherits a type, it can have dependencies and and outputs as well. To prevent inconsistency, Spacelift Gradle keeps your properties separate from the installation's. To satisfy the installation's dependencies and to get your hands on its outputs, you need to provide bindings.
 
 ```
 dependencies {
@@ -245,47 +246,64 @@ Possible scenarios:
 
 1. **Property**
     * **has no** default value
-    * **was not** overriden by a user
+    * **was not** overridden by a user
     * **is not** defined as an output of any enabled installation
     
     In this scenario, the init phase will ask the user to type in the value of the property. When it's run in non-interactive mode (`--non-interactive` or `-B`), the init phase will fail.
 
 2. **Property**
     * **might have** a default value
-    * **was not** overriden by a user
+    * **was not** overridden by a user
     * **is** defined as an output of any enabled installation
 
     In this scenario, the init phase will succeed and the value will be supplied by the installation. If the property has a default value, Spacelift will log an info message into the console that it will be ignored.
 
 3. **Property**
     * **might have** a default value
-    * **was** overriden by a user
+    * **was** overridden by a user
     * **is** defined as an output of any enabled installation
     
     In this scenario, the init phase will fail, because there are two providers of a single property.
 
 4. **Property**
     * **might have** a default value
-    * **was** overriden by a user
+    * **was** overridden by a user
     * **is not** defined as an output of any enabled installation    
     
     In this scenario, the init phase will succeed and the value passed by a user will be used. If the property has a default value, Spacelift will log an info message into the console that it will be ignored.
     
 5. **Property**
     * **has** a default value
-    * **was not** overriden by a user
+    * **was not** overridden by a user
     * **is not** defined as an output of any enabled installation
     
     In this scenario, the init phase will succeed and the default value will be used.
     
 6. **Property**
     * **might have** a default value
-    * **was not** overriden by a user
+    * **was not** overridden by a user
     * **is** defined by **two or more** enabled installations
     
-    In this scenario, the init phase will fail, because there are multiple providers of a single property, resulting in ambiguity and possible inconsitent behavior.
+    In this scenario, the init phase will fail, because there are multiple providers of a single property, resulting in ambiguity and possible inconsistent behavior.
 
-### Example build script after all features are implemented
+## Improved lifecycle
+
+Configuration blocks should be run later, not right when the definition is called. For example, when profile is defined like that: 
+
+```
+profiles {
+    foobar {
+        enabledInstallations foo, bar
+        tests fooTest
+    }
+}
+```
+There is no way to ensure the `foo`, `bar` and `fooTest` exists in that stage, because `installations` and `tests` block were not processed yet. That leads to just converting the name to string. 
+
+Instead we could save the configuration closure and run it a bit later, when we do the same for installations and tests. Then we would be able to fetch the installation directly and also verify that it exists.
+
+
+## Example build script after all features are implemented
 
 ```
 spacelift {
