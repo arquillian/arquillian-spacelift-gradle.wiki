@@ -2,7 +2,7 @@
 
 ## Roadmap
 
-* Improved inheritance
+* Improved inheritance - **added in 1.0.0-alpha-6**
 * Dependency context
 * Reporting
 * Support for tools other than CommandTool
