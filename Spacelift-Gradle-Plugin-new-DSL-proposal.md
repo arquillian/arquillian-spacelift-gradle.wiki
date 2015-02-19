@@ -8,6 +8,7 @@
 * Support for tools other than CommandTool
 * Improved installations
 * Improved lifecycle
+* External extensions management
 
 ## Improved inheritance
 
@@ -302,10 +303,21 @@ There is no way to ensure the `foo`, `bar` and `fooTest` exists in that stage, b
 
 Instead we could save the configuration closure and run it a bit later, when we do the same for installations and tests. Then we would be able to fetch the installation directly and also verify that it exists.
 
+## External extensions management
+
+Implementation might be similar to CocoaPods, meaning one public github repository with extensions and when new extension wants to be added, a PR is sent to that repository.
+
+This feature would allow us to easily extend the spacelift gradle with custom extensions and would reduce duplicated code because it would not have to be released into maven central.
 
 ## Example build script after all features are implemented
 
 ```
+dependencies {
+    spacelift name: 'android', version: '5.0.1'
+    spacelift name: 'unifiedPushServer', version: '1.0.3', revision: '3'
+    spacelift git: 'http://internal.repository/extension.git', tag: '1.0.0'
+}
+
 spacelift {
     reporting {
         console info
